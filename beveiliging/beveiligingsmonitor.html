@@ -1,0 +1,335 @@
+<title>Beveiligingsmonitor DBF &amp; DSC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: één kolom, eerst de stand van zaken, dan bevindingen, dan scans, checklist en noodplan */
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --ink:#15222c; --muted:#5b6a76; --line:#dde3e8;
+  --accent:#1d5fae; --accent-soft:#e3edf8;
+  --crit:#b3261e; --crit-soft:#fbe9e7; --high:#c25a00; --high-soft:#fdf0e3;
+  --mid:#8a6d00; --mid-soft:#fbf4d9; --low:#4a6478; --low-soft:#e9eff3;
+  --ok:#1d7a4a; --ok-soft:#e2f3ea;
+  --f-head:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f161c; --surface:#17212a; --ink:#e4ebf0; --muted:#97a7b4; --line:#2a3743;
+  --accent:#6fa8ec; --accent-soft:#1b2c40;
+  --crit:#ff8a80; --crit-soft:#3a1d1b; --high:#ffb36b; --high-soft:#3a2716;
+  --mid:#e6c552; --mid-soft:#332c12; --low:#9fb6c8; --low-soft:#1f2b35;
+  --ok:#6fd39b; --ok-soft:#16301f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f161c; --surface:#17212a; --ink:#e4ebf0; --muted:#97a7b4; --line:#2a3743;
+  --accent:#6fa8ec; --accent-soft:#1b2c40;
+  --crit:#ff8a80; --crit-soft:#3a1d1b; --high:#ffb36b; --high-soft:#3a2716;
+  --mid:#e6c552; --mid-soft:#332c12; --low:#9fb6c8; --low-soft:#1f2b35;
+  --ok:#6fd39b; --ok-soft:#16301f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:920px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:36px}
+h1,h2,h3{font-family:var(--f-head);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:30px;letter-spacing:-.01em}
+h2{font-size:21px}
+h3{font-size:16px;font-family:var(--f-body);font-weight:600}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+section{display:grid;gap:14px}
+.sechead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+
+/* header */
+header{display:grid;gap:10px}
+.status{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:120px;flex:1 1 120px;display:grid;gap:2px}
+.tile b{font-family:var(--f-mono);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.tile.crit b{color:var(--crit)} .tile.high b{color:var(--high)} .tile.mid b{color:var(--mid)} .tile.ok b{color:var(--ok)}
+.banner{border-radius:8px;padding:12px 14px;font-size:14px;border:1px solid var(--line);background:var(--surface)}
+.banner.warn{background:var(--crit-soft);border-color:transparent;color:var(--ink)}
+
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* findings */
+.findings{display:grid;gap:10px}
+.finding{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px 14px 18px;position:relative;display:grid;gap:8px;min-width:0}
+.finding::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 3px 3px 0;background:var(--sevc,var(--low))}
+.finding.done{opacity:.62}
+.frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:2px 7px;background:var(--sevs,var(--low-soft));color:var(--sevc,var(--low))}
+.pill.area{background:var(--accent-soft);color:var(--accent)}
+.pill.st-opgelost{background:var(--ok-soft);color:var(--ok)}
+.pill.st-geaccepteerd{background:var(--low-soft);color:var(--low)}
+.finding p{max-width:68ch}
+.advice{background:var(--bg);border-radius:6px;padding:10px 12px;font-size:14px}
+.advice b{font-weight:600}
+.meta{font-size:12.5px;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:inherit;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:5px 11px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn[disabled]{opacity:.5;cursor:default}
+a{color:var(--accent)}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:18px;color:var(--muted);font-size:14px}
+
+/* scans */
+.scanbox{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:12px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+svg text{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+
+/* checklist */
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.group{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:8px;align-content:start;min-width:0}
+.group h3 .count{font-family:var(--f-mono);font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.check{display:grid;grid-template-columns:20px 1fr;gap:8px;align-items:start;font-size:14px}
+.check input{width:17px;height:17px;margin:2px 0 0;accent-color:var(--accent)}
+.check small{display:block;color:var(--muted);font-size:12.5px}
+.check.isdone span{text-decoration:line-through;text-decoration-color:var(--muted);color:var(--muted)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0}
+
+/* noodplan */
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:grid;gap:10px}
+.plan ol{margin:0;padding-left:22px;display:grid;gap:8px;max-width:70ch}
+.plan li::marker{font-family:var(--f-mono);color:var(--crit)}
+details summary{cursor:pointer;font-weight:600}
+footer{font-size:12.5px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s ease}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Dutch Bike Fit · Dutch Sport Coaching</div>
+    <h1>Beveiligingsmonitor</h1>
+    <p class="muted" style="max-width:68ch">Wat Claude elke week controleert op Drive, het Google-account en de dashboards, plus de basisafspraken die een datalek voorkomen. Vink af wat geregeld is; markeer bevindingen als opgelost zodra je ze hebt aangepakt.</p>
+    <div class="status" id="tiles">
+      <div class="tile crit"><b id="t-crit">–</b><span>kritiek open</span></div>
+      <div class="tile high"><b id="t-high">–</b><span>hoog open</span></div>
+      <div class="tile mid"><b id="t-mid">–</b><span>middel/laag open</span></div>
+      <div class="tile ok"><b id="t-check">–</b><span>basischecklist</span></div>
+    </div>
+    <div class="banner" id="banner">Gegevens laden…</div>
+  </header>
+
+  <section aria-labelledby="h-find">
+    <div class="sechead">
+      <h2 id="h-find">Bevindingen</h2>
+      <div class="filters" role="group" aria-label="Filter op status">
+        <button class="chip" id="f-open" aria-pressed="true" data-f="open">Open</button>
+        <button class="chip" id="f-all" aria-pressed="false" data-f="all">Alles</button>
+        <button class="chip" id="f-done" aria-pressed="false" data-f="done">Afgehandeld</button>
+      </div>
+    </div>
+    <div class="findings" id="findings">
+      <div class="empty">Hier verschijnen de bevindingen van de wekelijkse scan: openbaar gedeelde bestanden, beveiligingsmeldingen van Google en apps met toegang tot je account.</div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-scan">
+    <div class="sechead">
+      <h2 id="h-scan">Wekelijkse scans</h2>
+      <span class="meta">Elke maandagochtend, door Claude</span>
+    </div>
+    <div class="scanbox">
+      <div id="chart" aria-label="Aantal bestanden met openbare link per scan"></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Datum</th><th>Openbare links</th><th>Nieuw</th><th>Meldingen</th><th>Samenvatting</th></tr></thead>
+          <tbody id="scans"><tr><td colspan="5" class="muted">Nog geen scans geregistreerd.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-check">
+    <div class="sechead">
+      <h2 id="h-check">Basischecklist</h2>
+      <span class="meta" id="checkmeta"></span>
+    </div>
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <section aria-labelledby="h-plan">
+    <h2 id="h-plan">Noodplan bij een (vermoedelijk) datalek</h2>
+    <div class="plan">
+      <p>Een datalek is ook: een klantbestand per ongeluk openbaar gedeeld, een gestolen laptop zonder schermvergrendeling, of een mail met intakegegevens naar de verkeerde persoon. Werk deze stappen af, in deze volgorde.</p>
+      <ol>
+        <li><b>Stop het lek.</b> Zet delen uit, wijzig het wachtwoord, log overal uit via <a href="https://myaccount.google.com/device-activity" target="_blank" rel="noopener">Google-apparaatactiviteit</a>, trek app-toegang in.</li>
+        <li><b>Leg vast</b> wat er gebeurde: wanneer, welke gegevens, van hoeveel klanten, wie toegang had. Screenshots maken.</li>
+        <li><b>Beoordeel het risico.</b> Gezondheidsgegevens (blessures, medische vragenlijst bij de intake), BSN of bankgegevens? Dan is het risico al snel hoog.</li>
+        <li><b>Melden bij de Autoriteit Persoonsgegevens binnen 72 uur</b> na ontdekking, tenzij het lek waarschijnlijk geen risico oplevert. Melden via <a href="https://www.autoriteitpersoonsgegevens.nl/themas/beveiliging/datalekken/datalek-melden" target="_blank" rel="noopener">autoriteitpersoonsgegevens.nl</a>.</li>
+        <li><b>Informeer de betrokken klanten</b> zonder onnodige vertraging als het risico hoog is: wat er gebeurde en wat ze zelf kunnen doen.</li>
+        <li><b>Noteer het in het datalekregister</b>, ook als je niet meldt. Dat is verplicht onder de AVG.</li>
+      </ol>
+    </div>
+  </section>
+
+  <footer id="foot">De wekelijkse scan leest alleen bestandsnamen, deelinstellingen en beveiligingsmails; hij wijzigt niets zonder jouw akkoord. Klantnamen worden in dit overzicht niet opgeslagen.</footer>
+</div>
+
+<script>
+(function(){
+  const SEV = {kritiek:["--crit","--crit-soft",0], hoog:["--high","--high-soft",1], middel:["--mid","--mid-soft",2], laag:["--low","--low-soft",3]};
+  const CHECK = [
+    {g:"Accounts", items:[
+      ["2fa-google","Tweestapsverificatie aan op alle Google-accounts","Gmail, info@dutchsportcoaching.nl, tom@dutchsportcoaching.nl, info@dutchbikefit.nl"],
+      ["2fa-overig","Tweestapsverificatie aan op website-beheer, hosting, bank, Metricool, Canva en social media",""],
+      ["pwmanager","Wachtwoordmanager in gebruik, geen hergebruikte wachtwoorden","Bijvoorbeeld Bitwarden of 1Password; deel wachtwoorden met Tom via de manager, nooit via WhatsApp of mail"],
+      ["herstel","Herstel-e-mail en telefoonnummer kloppen op elk account","Check via myaccount.google.com/security"],
+      ["apps","Apps met toegang tot het Google-account doorlopen","myaccount.google.com/connections: verwijder wat je niet herkent of niet meer gebruikt"]
+    ]},
+    {g:"Drive en klantdata", items:[
+      ["drive-link","Geen klantgegevens via ‘Iedereen met de link’","Intakes, bikefit-rapporten, vragenlijsten en klantfoto’s alleen delen met specifieke mensen"],
+      ["drive-map","Klantdata in één aparte, niet-gedeelde map","Social-mediamap gescheiden houden van klantmap"],
+      ["drive-oud","Oude klantdossiers opgeruimd volgens bewaartermijn","Wat je niet meer nodig hebt, hoef je ook niet te beveiligen"],
+      ["toestemming","Toestemming vastgelegd voor klantfoto’s op social media","Schriftelijk of via het intakeformulier"]
+    ]},
+    {g:"Website", items:[
+      ["web-updates","CMS, thema en plug-ins up-to-date","Automatische updates aan waar het kan"],
+      ["web-backup","Automatische back-up van de website, en één keer teruggezet getest",""],
+      ["web-forms","Formulierinzendingen niet onbeperkt bewaard in de website","Intake- en contactformulieren: periodiek legen of naar beveiligde plek"],
+      ["web-admins","Alleen noodzakelijke beheerders, geen gedeelde ‘admin’-login",""],
+      ["web-privacy","Privacyverklaring en cookiemelding actueel",""]
+    ]},
+    {g:"Dashboards (Claude-artifacts)", items:[
+      ["art-private","Dashboards met klant- of financiële data niet openbaar gedeeld","Teamdashboard, Financieel overzicht, Dashboard Dutch Bike Fit: delen alleen met Tom, geen openbare link"],
+      ["art-inhoud","Geen BSN, IBAN of medische gegevens in dashboards",""],
+      ["art-connectors","Connectors die je niet meer gebruikt losgekoppeld","claude.ai › Instellingen › Connectors"]
+    ]},
+    {g:"Apparaten en mail", items:[
+      ["dev-lock","Schermvergrendeling en versleuteling op laptop en telefoon","Windows: BitLocker; Android: standaard versleuteld met pincode"],
+      ["dev-updates","Automatische updates aan op alle apparaten",""],
+      ["phish","Afspraak: nooit inloggen via een link in een mail","Twijfel? Zelf naar de site gaan. Verificatiecodes nooit doorgeven"],
+      ["avg-verwerkers","Verwerkersovereenkomsten met leveranciers die klantdata verwerken","Google Workspace, website-hosting, boekhoudpakket"],
+      ["avg-register","Datalekregister aangelegd","Een simpel Google Sheet volstaat"]
+    ]}
+  ];
+
+  let findings = [], scans = [], checks = {}, filter = "open", canWrite = false, db = null;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmtDate = s => { if(!s) return "–"; const d = new Date(s); return isNaN(d) ? esc(s) : d.toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"}); };
+  const safeUrl = u => /^https:\/\//.test(u||"") ? u : null;
+
+  function renderTiles(){
+    const open = findings.filter(f => (f.status||"open")==="open");
+    $("t-crit").textContent = open.filter(f=>f.sev==="kritiek").length;
+    $("t-high").textContent = open.filter(f=>f.sev==="hoog").length;
+    $("t-mid").textContent = open.filter(f=>f.sev==="middel"||f.sev==="laag").length;
+    const total = CHECK.reduce((n,g)=>n+g.items.length,0);
+    const done = CHECK.reduce((n,g)=>n+g.items.filter(i=>checks[i[0]]).length,0);
+    $("t-check").textContent = done + "/" + total;
+    $("checkmeta").textContent = done + " van " + total + " geregeld";
+  }
+
+  function renderFindings(){
+    const list = findings
+      .filter(f => filter==="all" ? true : filter==="open" ? (f.status||"open")==="open" : (f.status||"open")!=="open")
+      .sort((a,b) => (SEV[a.sev]?.[2]??9) - (SEV[b.sev]?.[2]??9) || String(b.lastSeen||"").localeCompare(String(a.lastSeen||"")));
+    const box = $("findings");
+    if(!list.length){
+      box.innerHTML = '<div class="empty">' + (filter==="open" ? "Geen open bevindingen. Mooi zo." : "Niets in deze weergave.") + '</div>';
+      return;
+    }
+    box.innerHTML = list.map(f => {
+      const s = SEV[f.sev] || SEV.laag, st = f.status || "open", link = safeUrl(f.link);
+      return '<article class="finding' + (st!=="open"?" done":"") + '" style="--sevc:var(' + s[0] + ');--sevs:var(' + s[1] + ')">' +
+        '<div class="frow"><span class="pill">' + esc(f.sev) + '</span><span class="pill area">' + esc(f.area) + '</span>' +
+        (st!=="open" ? '<span class="pill st-' + esc(st) + '">' + esc(st) + '</span>' : '') + '</div>' +
+        '<h3>' + esc(f.title) + '</h3>' +
+        '<p>' + esc(f.detail) + '</p>' +
+        (f.advice ? '<div class="advice"><b>Wat te doen: </b>' + esc(f.advice) + (link ? ' <a href="' + esc(link) + '" target="_blank" rel="noopener">Openen</a>' : '') + '</div>' : '') +
+        '<div class="frow" style="justify-content:space-between"><span class="meta">Eerst gezien ' + fmtDate(f.firstSeen) + ' · laatst ' + fmtDate(f.lastSeen) + (f.note ? ' · ' + esc(f.note) : '') + '</span>' +
+        (canWrite ? '<span class="actions">' + (st==="open"
+          ? '<button class="btn primary" data-id="' + esc(f._id) + '" data-st="opgelost">Opgelost</button><button class="btn" data-id="' + esc(f._id) + '" data-st="geaccepteerd">Bewust zo laten</button>'
+          : '<button class="btn" data-id="' + esc(f._id) + '" data-st="open">Heropenen</button>') + '</span>' : '') +
+        '</div></article>';
+    }).join("");
+  }
+
+  function renderScans(){
+    const rows = scans.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    $("scans").innerHTML = rows.length ? rows.slice(0,12).map(s =>
+      '<tr><td class="num">' + fmtDate(s.date) + '</td><td class="num">' + esc(s.linkShared) + '</td><td class="num">' + esc(s.newLinkShared ?? 0) + '</td><td class="num">' + esc(s.alerts ?? 0) + '</td><td>' + esc(s.summary) + '</td></tr>'
+    ).join("") : '<tr><td colspan="5" class="muted">Nog geen scans geregistreerd. De eerste weekscan vult dit vanzelf.</td></tr>';
+    const pts = rows.slice(0,12).reverse();
+    if(pts.length < 2){ $("chart").innerHTML = ""; return; }
+    const W=600,H=120,pl=34,pr=12,pt=12,pb=22, max=Math.max(...pts.map(p=>+p.linkShared||0),1);
+    const x=i=>pl+(W-pl-pr)*(pts.length===1?0:i/(pts.length-1)), y=v=>pt+(H-pt-pb)*(1-v/max);
+    const line=pts.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(+p.linkShared||0).toFixed(1)).join(" ");
+    const area=line+" L"+x(pts.length-1).toFixed(1)+" "+(H-pb)+" L"+x(0).toFixed(1)+" "+(H-pb)+" Z";
+    const last=pts[pts.length-1];
+    $("chart").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Openbare links per scan">'+
+      '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(max)+'" y2="'+y(max)+'" stroke="var(--line)"/><line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+(H-pb)+'" y2="'+(H-pb)+'" stroke="var(--line)"/>'+
+      '<text x="'+(pl-6)+'" y="'+(y(max)+4)+'" text-anchor="end">'+max+'</text><text x="'+(pl-6)+'" y="'+(H-pb+4)+'" text-anchor="end">0</text>'+
+      '<path d="'+area+'" fill="var(--accent-soft)"/><path d="'+line+'" fill="none" stroke="var(--accent)" stroke-width="2"/>'+
+      '<circle cx="'+x(pts.length-1)+'" cy="'+y(+last.linkShared||0)+'" r="4" fill="var(--accent)"/>'+
+      '<text x="'+pl+'" y="'+(H-4)+'">'+fmtDate(pts[0].date)+'</text><text x="'+(W-pr)+'" y="'+(H-4)+'" text-anchor="end">'+fmtDate(last.date)+'</text></svg>';
+  }
+
+  function renderChecks(){
+    $("groups").innerHTML = CHECK.map(g => {
+      const done = g.items.filter(i=>checks[i[0]]).length;
+      return '<div class="group"><h3>' + esc(g.g) + '<span class="count">' + done + '/' + g.items.length + '</span></h3>' +
+        '<div class="bar"><i style="width:' + Math.round(done/g.items.length*100) + '%"></i></div>' +
+        g.items.map(i => '<label class="check' + (checks[i[0]]?" isdone":"") + '" for="c-' + i[0] + '"><input type="checkbox" id="c-' + i[0] + '" data-k="' + i[0] + '"' + (checks[i[0]]?" checked":"") + (canWrite?"":" disabled") + '><span>' + esc(i[1]) + (i[2] ? '<small>' + esc(i[2]) + '</small>' : '') + '</span></label>').join("") +
+      '</div>';
+    }).join("");
+  }
+
+  function renderAll(){ renderTiles(); renderFindings(); renderScans(); renderChecks(); }
+
+  function setBanner(){
+    const b = $("banner");
+    const last = scans.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+    const crit = findings.filter(f=>(f.status||"open")==="open" && f.sev==="kritiek").length;
+    b.className = "banner" + (crit ? " warn" : "");
+    b.textContent = (crit ? crit + " kritieke bevinding" + (crit>1?"en":"") + " vraagt direct aandacht. " : "") +
+      (last ? "Laatste scan: " + fmtDate(last.date) + "." : "Nog geen scan geregistreerd.") +
+      (canWrite ? "" : " Je bekijkt dit overzicht alleen-lezen.");
+  }
+
+  document.addEventListener("click", async e => {
+    const chip = e.target.closest(".chip");
+    if(chip){ filter = chip.dataset.f; document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed", c===chip ? "true":"false")); renderFindings(); return; }
+    const btn = e.target.closest("button[data-st]");
+    if(btn && db && canWrite){
+      btn.disabled = true;
+      try{ await db.doc("findings/" + btn.dataset.id).update({status: btn.dataset.st, statusAt: new Date().toISOString()}); }
+      catch(err){ btn.disabled = false; $("banner").textContent = "Opslaan lukte niet (" + (err && err.code || "fout") + "). Probeer het opnieuw."; }
+    }
+  });
+  document.addEventListener("change", async e => {
+    const cb = e.target.closest("input[data-k]");
+    if(!cb || !db || !canWrite) return;
+    cb.disabled = true;
+    try{ await db.doc("checklist/" + cb.dataset.k).set({done: cb.checked, at: new Date().toISOString()}); }
+    catch(err){ cb.checked = !cb.checked; $("banner").textContent = "Opslaan lukte niet. Probeer het opnieuw."; }
+    finally{ cb.disabled = false; }
+  });
+
+  renderAll();
+
+  (async () => {
+    const timer = setTimeout(() => { $("banner").textContent = "De gegevens zijn nog niet bereikbaar. Ververs de pagina later."; }, 10000);
+    let user = null;
+    try{ [db, user] = await Promise.all([window.claude?.use?.("db"), window.claude?.use?.("user")]); }catch(_){}
+    if(!db){ clearTimeout(timer); $("banner").textContent = "Log in bij claude.ai om de bevindingen te zien."; return; }
+    try{ canWrite = user ? !!(await user.canEdit()) : false; }catch(_){ canWrite = false; }
+    let got = 0; const ready = () => { if(++got >= 3){ clearTimeout(timer); } setBanner(); renderAll(); };
+    const onErr = () => { clearTimeout(timer); $("banner").textContent = "De gegevens konden niet geladen worden."; };
+    db.collection("findings").onSnapshot(s => { findings = s.docs.map(d => Object.assign({_id:d.id}, d.data())); ready(); }, onErr);
+    db.collection("scans").onSnapshot(s => { scans = s.docs.map(d => d.data()); ready(); }, onErr);
+    db.collection("checklist").onSnapshot(s => { const c = {}; s.docs.forEach(d => { c[d.id] = !!d.data().done; }); checks = c; ready(); }, onErr);
+  })();
+})();
+</script>
