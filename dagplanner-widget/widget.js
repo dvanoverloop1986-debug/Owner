@@ -1,5 +1,5 @@
 const M = Modifier, P = ColorProvider, { Normal, SemiBold, Bold } = FontWeight, HOUR = 3600000, DAY = 86400000;
-const K = { ground: P("#99EBAA", "#042F12"), ink: P("#04270F", "#E7F7E9"), soft: P("#225530", "#AAC4B0"), muted: P("#255A34", "#94B19C"), box: P("#7CDD93", "#0D401E"), line: P("#599767", "#5A7B64"), accent: P("#005725", "#86DF9A"), track: P("#7AC289", "#3D6148") };
+const K = { ground: P("#0B0A2A", "#06051A"), ink: P("#F4F2FF", "#F4F2FF"), soft: P("#B9B4DE", "#B9B4DE"), muted: P("#A19BC9", "#A19BC9"), box: P("#1B1650", "#17134A"), line: P("#5B5699", "#5B5699"), accent: P("#46E6FF", "#46E6FF"), track: P("#2A2660", "#2A2660") };   // the colors of the Dagplanner: deep night blue, cyan accent
 // SYSTEM
 const edge = ctx => (ctx.width < 150 || ctx.height < 130 ? 16 : 20);
 const say = (text, size, weight, color, m = M, more) => Text(String(text), m, { fontSize: size, fontWeight: weight, color, letterSpacing: 0, maxLines: 1, overflow: TextOverflow.Ellipsis, ...(more?.maxLines > 1 && size < 20 ? { lineHeight: size * 1.3 } : {}), ...more });
