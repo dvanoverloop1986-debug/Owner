@@ -1,0 +1,21 @@
+{"harness": "2.0", "platform": "android", 
+  "name": "Dagplanner",
+  "prompt": "Kan je hier anders een widget van maken voor op mijn mobiel? (van mijn Dagplanner: wat er nu of straks op mijn dagplanning staat)",
+  "look": {
+    "level": 3,
+    "style": "Dag als baan",
+    "move": "lane",
+    "idea": "Wat nu of straks op je dag staat",
+    "hero": "De begintijd of eindtijd van de afspraak van nu, groot boven de dag als baan",
+    "archetype": "color-coded list",
+    "palette": "lichtgroen, donkergroen accent",
+    "type": "default, label 15, tijd 28 of 34 vet, rijen 13"
+  },
+  "hosts": [],
+  "connector": null,
+  "feed": true,
+  "updates": [
+    {"kind": "routine", "origin": "inferred", "cron": "CRON_TZ=Europe/Amsterdam 22 7 * * *", "reads": []},
+    {"kind": "clock", "origin": "inferred", "every": 15}
+  ]
+}

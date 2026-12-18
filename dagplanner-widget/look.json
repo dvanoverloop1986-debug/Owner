@@ -1,0 +1,16 @@
+{
+  "level": 3,
+  "use": "personal",
+  "core": "wat nu of straks op de dagplanning staat met begintijd, de afspraken van vandaag erna, aantal open to-do's, de training van vandaag",
+  "asked": "none",
+  "theme": null,
+  "manner": null,
+  "play": false,
+  "build": "digest",
+  "ideas": [
+    {"name": "Dag als baan", "body": "next: de volgende afspraak groot, eronder de dag als een baan van blokken per afspraak", "move": "lane", "holds": "elk blok is een afspraak op zijn tijd, het blok van nu is fel", "own": true, "ground": "#0B0A2A #17154A #46E6FF #F4F2FF, dag #EEF3FF #DCE6FB #0A5E78 #0B0A2A", "rows": "tijd in cyaan, titel ernaast", "fit": 5},
+    {"name": "Begintijd groot", "body": "count: de begintijd van de volgende afspraak als grote cijfers, titel eronder", "move": "digits", "holds": "de cijfers zijn de begintijd, de regel eronder de afspraak", "own": false, "ground": "#101B3A #1B2B57 #8FD3FF #FFFFFF, dag #F1F5FF #DFE8FA #1A4FA8 #0E1730", "rows": "tijd vet, titel zacht", "fit": 4},
+    {"name": "Stippen van de dag", "body": "keys: een rij stippen, een per afspraak, daarna de volgende afspraak in woorden", "move": "dots", "holds": "gevulde stip is geweest, felle stip is nu, lege stip komt nog", "own": false, "ground": "#12102E #221F52 #B9A5FF #F4F2FF, dag #F4F1FF #E4DEFB #4B2FB8 #15123A", "rows": "stip, tijd, titel", "fit": 3},
+    {"name": "Rustige kaart", "body": "list: kop met datum, een kader met de volgende afspraak, daaronder de rijen", "move": "split", "holds": "het kader de volgende afspraak, de rijen de rest van de dag", "own": false, "ground": "#111318 #1E2129 #7FD6E8 #F2F3F5, dag #FFFFFF #EEF1F5 #0B6577 #14161A", "rows": "tijd over titel", "fit": 4, "calm": true}
+  ]
+}

@@ -1,0 +1,7 @@
+.new
+.rounds.json
+kept/
+*.svg
+index.html
+preview.json
+start.js

@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-18T23:03:00Z",
+  "dag": "2026-12-18",
+  "agenda": [
+    {"van": "08:00", "tot": "09:00", "titel": "Tom bellen"},
+    {"van": "09:00", "tot": "10:00", "titel": "Coachgesprek Damian"},
+    {"van": "12:30", "tot": "13:15", "titel": "Lunchpauze"},
+    {"van": "13:30", "tot": "14:45", "titel": "Sport: herstelloop"},
+    {"van": "15:00", "tot": "15:15", "titel": "Weekafsluiting"},
+    {"van": "17:00", "tot": "17:15", "titel": "Teaser in WhatsApp-groep"},
+    {"van": "20:30", "tot": "20:45", "titel": "Teaser socials checken"}
+  ],
+  "sport": "0:50 Hardlopen, rustig herstel"
+}
