@@ -1,0 +1,63 @@
+@font-face { font-family: 'Baloo'; font-weight: 600; src: url(../fonts/baloo-2-latin-600-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Baloo'; font-weight: 800; src: url(../fonts/baloo-2-latin-800-normal.woff2) format('woff2'); font-display: swap; }
+
+:root {
+  --bg1: #070b24; --bg2: #1a0f3d; --bg3: #3a1558;
+  --gold: #ffd35c; --gold2: #ffb703; --pink: #ff4fa3; --cyan: #3fe0ff;
+  --text: #fff8e7; --muted: #b9b3d6;
+  --glass: rgba(255, 255, 255, .07); --line: rgba(255, 255, 255, .14);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  font-family: 'Baloo', system-ui, sans-serif; font-weight: 600; color: var(--text);
+  background: radial-gradient(1200px 800px at 20% 0%, var(--bg3), transparent 60%),
+              radial-gradient(1000px 700px at 100% 100%, #0e3a5c, transparent 60%),
+              linear-gradient(160deg, var(--bg1), var(--bg2));
+  background-attachment: fixed; overflow-x: hidden;
+}
+button { font-family: inherit; cursor: pointer; border: 0; color: inherit; }
+.gold-text {
+  background: linear-gradient(180deg, #fff6c9 0%, var(--gold) 40%, var(--gold2) 60%, #fff1b0 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(120, 60, 0, .6)) drop-shadow(0 0 18px rgba(255, 200, 60, .35));
+}
+.hidden { display: none !important; }
+
+/* ---------- Bingobal ---------- */
+.ball {
+  --size: 100px; width: var(--size); height: var(--size); border-radius: 50%; position: relative; flex: none;
+  background: radial-gradient(circle at 34% 28%, #fff 0, var(--cl) 14%, var(--c) 48%, var(--cd) 100%);
+  box-shadow: inset -0.06em -0.08em 0.2em rgba(0, 0, 0, .35), 0 0.12em 0.3em rgba(0, 0, 0, .45);
+  font-size: var(--size); display: grid; place-items: center;
+}
+.ball-face {
+  width: 58%; height: 58%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #f1f1f1 60%, #d8d8d8);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; color: #15152a;
+  box-shadow: inset 0 -0.02em 0.04em rgba(0, 0, 0, .25); line-height: .85;
+}
+.ball-letter { font-size: .13em; font-weight: 800; color: var(--cd); letter-spacing: .02em; }
+.ball-num { font-size: .3em; font-weight: 800; }
+.ball-shine {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse 35% 22% at 35% 18%, rgba(255, 255, 255, .85), transparent 70%);
+}
+
+/* ---------- Patroon bingoregel ---------- */
+.pattern { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; width: 70px; height: 70px; }
+.pattern i { background: rgba(255, 255, 255, .15); border-radius: 3px; transition: background .3s, box-shadow .3s; }
+.pattern i.free { background: rgba(255, 211, 92, .35); }
+.pattern i.on { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+/* ---------- Knoppen ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4em;
+  padding: .7em 1.2em; border-radius: 16px; font-size: 1.1rem; font-weight: 800;
+  background: var(--glass); border: 1px solid var(--line); transition: transform .1s, filter .2s;
+}
+.btn:active { transform: scale(.97); }
+.btn-gold { background: linear-gradient(180deg, #ffe28a, var(--gold2)); color: #3a2200; border: 0; box-shadow: 0 6px 20px rgba(255, 183, 3, .35); }
+.btn-green { background: linear-gradient(180deg, #4be38a, #12a44f); color: #052812; border: 0; }
+.btn-red { background: linear-gradient(180deg, #ff6b7a, #d81b38); color: #fff; border: 0; }
+.btn-pink { background: linear-gradient(180deg, #ff7ac0, #d6237f); color: #fff; border: 0; }
+.btn[disabled] { opacity: .35; pointer-events: none; }

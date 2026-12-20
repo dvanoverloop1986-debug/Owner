@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#070b24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Oudejaarsbingo: bingomaster</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/master.css">
+</head>
+<body>
+<div class="top">
+  <span class="dot" id="dot"></span>
+  <div class="title"><span class="gold-text">Bingomaster</span><small id="sub">Niet verbonden</small></div>
+  <button class="iconbtn" id="menuBtn" aria-label="Menu">&#9776;</button>
+</div>
+
+<div class="wrap" id="app"></div>
+<div class="bottom hidden" id="bottom"></div>
+
+<div class="sheet hidden" id="sheet"><div class="inner" id="sheetInner"></div></div>
+<div class="toast hidden" id="toast"></div>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="js/common.js"></script>
+<script src="js/master.js"></script>
+</body>
+</html>

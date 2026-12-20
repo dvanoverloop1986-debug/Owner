@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oudejaarsbingo: tv-scherm</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/tv.css">
+</head>
+<body>
+<div id="viewport">
+<div id="stage">
+  <canvas id="sparkles" width="1920" height="1080"></canvas>
+
+  <header class="tv">
+    <div class="brand"><h1 class="gold-text">Oudejaarsbingo</h1><span class="year">2026 &rarr; 2027</span></div>
+    <div class="hdr-right">
+      <div class="pill">Ballen <b id="count">0</b> / 75</div>
+      <div class="pill" id="connPill"><span class="dot" id="connDot"></span><span id="connText">Code ----</span></div>
+    </div>
+  </header>
+
+  <section id="ballStage">
+    <div id="machine">
+      <div class="ring2"></div><div class="ring"></div>
+      <div id="orbits"></div>
+      <div class="label" id="machineLabel">Draai de molen&hellip;</div>
+    </div>
+    <div id="bigBall" class="hidden"></div>
+    <div class="ring-burst" id="burst1"></div><div class="ring-burst" id="burst2"></div>
+    <div id="callText" class="gold-text"></div>
+  </section>
+
+  <section id="side">
+    <div class="card"><h3>Laatste ballen</h3><div id="rail"></div></div>
+    <div class="card" id="ruleCard">
+      <div id="rulePattern"></div>
+      <div><h3>Spelregel</h3><div id="ruleName" class="gold-text">Horizontale lijn</div><div id="ruleShort"></div><div id="ruleMeta"></div></div>
+    </div>
+  </section>
+
+  <section id="board"></section>
+
+  <!-- overlays -->
+  <div class="ov dim" id="ovStart">
+    <h2 class="gold-text">Oudejaarsbingo</h2>
+    <p style="margin-top:20px">Geluid en beeld laden&hellip;</p>
+    <div id="loadbar"><i></i></div>
+    <button class="btn btn-gold startbtn hidden" id="startBtn">&#9654; Start het tv-scherm</button>
+    <p style="margin-top:30px;font-size:30px">Tip: zet het geluid van de tv lekker hard</p>
+  </div>
+
+  <div class="ov dim hidden" id="ovPair">
+    <h2 class="gold-text">Koppel de bingomaster</h2>
+    <div class="pairwrap">
+      <div id="qr"></div>
+      <div class="steps">
+        1. Scan de QR-code met de telefoon<br>
+        2. Of ga naar de site, kies <b>Bingomaster</b> en typ:
+        <div class="code" id="pairCode">----</div>
+        <small id="pairUrl"></small>
+      </div>
+    </div>
+  </div>
+
+  <div id="miniPair" class="hidden"><div id="qrMini"></div><div>Telefoon niet verbonden<br><b style="font-size:44px;color:var(--gold)" id="miniCode">----</b><br><small style="color:var(--muted)">scan om opnieuw te koppelen</small></div></div>
+
+  <div class="ov dim hidden" id="ovReady">
+    <h2 class="gold-text">Klaar voor de start!</h2>
+    <p style="margin-top:30px" class="big">Pak je kaart en een pen</p>
+    <p style="margin-top:14px">De bingomaster start het spel op de telefoon</p>
+  </div>
+
+  <div class="ov dim hidden" id="ovRound">
+    <div class="roundno" id="roundNo">Nieuwe ronde</div>
+    <div id="roundPattern"></div>
+    <h2 class="gold-text" id="roundName"></h2>
+    <p style="margin-top:20px" id="roundShort"></p>
+  </div>
+
+  <div class="ov top hidden" id="ovCheck">
+    <h2 class="gold-text heart">BINGO?!</h2>
+    <div class="who" id="checkWho"></div>
+    <p>De bingomaster controleert de kaart&hellip; kijk mee op het bord!</p>
+  </div>
+
+  <div class="ov dim hidden" id="ovWin">
+    <div class="letters" id="winLetters"></div>
+    <div class="who gold-text" id="winWho">BINGO!</div>
+    <div class="gift">&#127873; Kies een <b>cadeautje</b> van de tafel! &#127873;</div>
+  </div>
+
+  <div class="ov hidden" id="ovFalse">
+    <h2>VALSE BINGO!</h2>
+    <div class="who" id="falseWho"></div>
+    <p>&#127908; Straf: zingen! &#127908;</p>
+  </div>
+
+  <div class="ov hidden" id="ovKaraoke">
+    <div class="ktitle">&#127908; Strafliedje &#127908;</div>
+    <h2 class="gold-text" id="kTitle"></h2>
+    <div class="tune" id="kTune"></div>
+    <div class="singer" id="kSinger"></div>
+    <div id="kLines"></div>
+    <div id="kCount" class="hidden"></div>
+    <div id="mic">&#127908;</div>
+  </div>
+
+  <div class="ov dim hidden" id="ovNewYear">
+    <h2 class="gold-text" style="font-size:180px">Gelukkig<br>nieuwjaar!</h2>
+    <p class="big" style="margin-top:30px">&#129346; Proost op 2027! &#129346;</p>
+  </div>
+
+  <div id="keyInput" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="help" class="hidden">
+    <b>Noodbediening met het toetsenbord</b><br>
+    Typ een nummer + Enter: bal tonen &middot; Z: laatste bal terug<br>
+    B: bingo gemeld &middot; J: bingo klopt &middot; N: valse bingo &middot; Esc: annuleren<br>
+    Spatie: volgende ronde / klaar met zingen &middot; S: spel starten &middot; F: volledig scherm &middot; H: deze hulp
+  </div>
+
+  <canvas id="fx" width="1920" height="1080"></canvas>
+</div>
+</div>
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="js/common.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/songs.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/tv.js"></script>
+</body>
+</html>
