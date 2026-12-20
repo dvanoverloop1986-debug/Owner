@@ -7,9 +7,11 @@
   /* ---------- schaal 1920x1080 passend op elk scherm ---------- */
   let scale = 1;
   function fit() {
-    scale = Math.min(innerWidth / 1920, innerHeight / 1080);
-    $('stage').style.transform = `scale(${scale})`;
+    const w = document.documentElement.clientWidth || innerWidth, h = document.documentElement.clientHeight || innerHeight;
+    scale = Math.min(w / 1920, h / 1080);
+    $('stage').style.transform = `translate(-50%, -50%) scale(${scale})`;
   }
+  document.addEventListener('fullscreenchange', () => setTimeout(fit, 100));
   addEventListener('resize', fit); fit();
 
   /* ---------- spelstand ---------- */
@@ -29,58 +31,31 @@
   }
   function commit() { save(); renderAll(); broadcast(); }
 
-  /* ---------- verbinding met de telefoon (PeerJS) ---------- */
-  let peer = null, conns = [], idRetries = 0;
-  const LOCAL = new URLSearchParams(location.search).has('local'); // test zonder internet: tv en master in hetzelfde browservenster
-  function startLocal() {
-    const bc = new BroadcastChannel('oudejaarsbingo-local');
-    const conn = { send: d => bc.postMessage({ from: 'tv', d }), close() {}, lastSeen: Date.now() };
-    bc.onmessage = e => {
-      if (!e.data || e.data.from !== 'master') return;
-      conn.lastSeen = Date.now();
-      if (!conns.includes(conn)) { conns.push(conn); updateConn(); }
-      const d = e.data.d;
-      if (d && d.t === 'ping') { conn.send({ t: 'pong' }); return; }
-      handle(d);
-    };
-    setConn(false, 'Lokaal · ' + S.code);
-  }
-  function startPeer() {
-    if (LOCAL) return startLocal();
-    if (peer) { try { peer.destroy(); } catch (e) {} }
-    setConn(false, 'Verbinden…');
-    peer = new Peer(BINGO.PEER_PREFIX + S.code, { debug: 1 });
-    peer.on('open', () => { idRetries = 0; updateConn(); });
-    peer.on('connection', conn => {
-      conn.on('open', () => { conns.push(conn); conn.lastSeen = Date.now(); conn.send({ t: 'state', s: publicState() }); updateConn(); toast('Bingomaster verbonden'); });
-      conn.on('data', d => { conn.lastSeen = Date.now(); if (d && d.t === 'ping') { conn.send({ t: 'pong' }); return; } handle(d); });
-      conn.on('close', () => dropConn(conn));
-      conn.on('error', () => dropConn(conn));
-    });
-    peer.on('disconnected', () => { setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} }, 1500); });
-    peer.on('error', e => {
-      console.warn('peer', e.type, e);
-      if (e.type === 'unavailable-id') {
-        // code nog bezet (bv. net herladen): even wachten, daarna eventueel nieuwe code
-        idRetries++;
-        if (idRetries > 6) { S.code = BINGO.newCode(); save(); idRetries = 0; renderPair(); }
-        setTimeout(startPeer, 3000);
-      } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
-        setConn(false, 'Geen internet?');
-        setTimeout(startPeer, 4000);
-      }
+  /* ---------- verbinding met de telefoon (via internet, zie createLink in common.js) ---------- */
+  let link = null, lastPhone = 0, wasPhone = false, serversUp = 0, seq = Date.now();
+  const phoneOk = () => Date.now() - lastPhone < 15000;
+  function startLink() {
+    setConn(false, 'Verbinden met internet…');
+    link = createLink({
+      code: S.code, role: 'tv',
+      onStatus: up => { serversUp = up; updateConn(); if (up) broadcast(); },
+      onMessage: d => {
+        if (!d || !d.t) return;
+        lastPhone = Date.now();
+        if (!wasPhone) { wasPhone = true; updateConn(); toast('Bingomaster verbonden'); broadcast(); }
+        if (d.t === 'ping') { link.send({ t: 'pong' }); return; }
+        handle(d);
+      },
     });
   }
-  function dropConn(conn) { conns = conns.filter(c => c !== conn); updateConn(); }
-  setInterval(() => { // verbindingen die niets meer laten horen opruimen
-    const now = Date.now();
-    conns.filter(c => now - (c.lastSeen || 0) > 20000).forEach(c => { try { c.close(); } catch (e) {} dropConn(c); });
-  }, 5000);
-  function broadcast() { const s = publicState(); conns.forEach(c => { try { c.send({ t: 'state', s }); } catch (e) {} }); }
+  setInterval(() => { // telefoon die niets meer laat horen = niet verbonden
+    if (wasPhone && !phoneOk()) { wasPhone = false; updateConn(); }
+  }, 3000);
+  function broadcast() { if (link) link.sendState({ t: 'state', s: { ...publicState(), seq: ++seq } }); }
   function setConn(ok, text) { $('connDot').classList.toggle('ok', ok); $('connText').textContent = text; }
   function updateConn() {
-    const ok = conns.length > 0;
-    setConn(ok, ok ? 'Telefoon verbonden' : 'Code ' + S.code);
+    const ok = phoneOk();
+    setConn(ok, ok ? 'Telefoon verbonden' : serversUp ? 'Code ' + S.code : 'Geen internet? Code ' + S.code);
     renderPairVisibility();
   }
 
@@ -98,7 +73,7 @@
     updateConn();
   }
   function renderPairVisibility() {
-    const none = conns.length === 0;
+    const none = !phoneOk();
     $('ovPair').classList.toggle('hidden', !(audioOn && none && S.phase === 'ready'));
     $('miniPair').classList.toggle('hidden', !(audioOn && none && S.phase !== 'ready'));
   }
@@ -147,7 +122,7 @@
   }
   function renderAll() {
     renderBoard(); renderRail(); renderRule(); renderPairVisibility();
-    $('ovReady').classList.toggle('hidden', !(audioOn && S.phase === 'ready' && conns.length > 0));
+    $('ovReady').classList.toggle('hidden', !(audioOn && S.phase === 'ready' && phoneOk()));
   }
 
   /* ---------- machine (wachtstand) ---------- */
@@ -469,7 +444,7 @@
 
   /* ---------- opstarten ---------- */
   buildBoard(); buildMachine(); FX.sparkles(); renderAll(); renderPair();
-  startPeer();
+  startLink();
   // geluid laden mag pas na een klik (regels van de browser), dus eerst de knop
   $('loadbar').querySelector('i').style.width = '100%';
   $('startBtn').classList.remove('hidden');

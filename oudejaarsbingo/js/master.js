@@ -3,61 +3,48 @@
   const $ = id => document.getElementById(id);
   const CODE_KEY = 'oudejaarsbingo_code';
   let code = (new URLSearchParams(location.search).get('code') || localStorage.getItem(CODE_KEY) || '').toUpperCase();
-  let peer = null, conn = null, connected = false, lastPong = 0, connecting = false;
+  let link = null, connected = false, lastPong = 0, connecting = false, serversUp = 0, connectStart = 0, lastSeq = 0;
   let S = null;          // spelstand van de tv
   let sel = null;        // gekozen nummer
   let view = null;       // tijdelijke schermen: 'pickName'
 
-  /* ---------- verbinding ---------- */
-  const LOCAL = new URLSearchParams(location.search).has('local');
-  let lastTry = 0;
+  /* ---------- verbinding (via internet, zie createLink in common.js) ---------- */
   function connect() {
     if (!code) return render();
-    if (LOCAL) {
-      const bc = new BroadcastChannel('oudejaarsbingo-local');
-      conn = { send: d => bc.postMessage({ from: 'master', d }), close() {} };
-      bc.onmessage = e => { if (e.data && e.data.from === 'tv') { lastPong = Date.now(); const d = e.data.d; if (d.t === 'state') { S = d.s; if (S.drawn.includes(sel)) sel = null; render(); } } };
-      connected = true; conn.send({ t: 'hello' }); render(); return;
-    }
-    if (connecting && Date.now() - lastTry < 6000) return;
-    lastTry = Date.now();
     localStorage.setItem(CODE_KEY, code);
-    connecting = true; render();
-    const go = () => {
-      if (conn) { try { conn.close(); } catch (e) {} }
-      conn = peer.connect(BINGO.PEER_PREFIX + code, { reliable: true });
-      conn.on('open', () => { if (connected) return; connected = true; connecting = false; lastPong = Date.now(); conn.send({ t: 'hello' }); render(); keepAwake(); vibrate(40); });
-      conn.on('data', d => {
-        lastPong = Date.now();
-        if (d.t === 'state') { S = d.s; if (S.drawn.includes(sel)) sel = null; render(); }
-      });
-      conn.on('close', lost);
-      conn.on('error', lost);
-    };
-    if (peer && !peer.destroyed && peer.open) return go();
-    if (peer) { try { peer.destroy(); } catch (e) {} }
-    peer = new Peer({ debug: 1 });
-    peer.on('open', go);
-    peer.on('error', e => {
-      console.warn(e.type, e);
-      if (e.type === 'peer-unavailable') { connecting = false; connected = false; render(); toast('Tv niet gevonden. Klopt de code en staat het tv-scherm aan?'); setTimeout(retry, 3000); }
-      else setTimeout(retry, 2500);
+    if (link) link.close();
+    S = null; lastSeq = 0; connected = false; connecting = true; connectStart = Date.now(); serversUp = 0;
+    link = createLink({
+      code, role: 'master',
+      onStatus: up => { serversUp = up; if (up) link.send({ t: 'ping' }); render(); },
+      onMessage: d => {
+        if (!d || !d.t) return;
+        if (d.t === 'pong') alive();
+        if (d.t === 'state' && d.s) {
+          if (d.s.seq && d.s.seq < lastSeq) return; // ouder bericht via de andere server
+          lastSeq = d.s.seq || lastSeq;
+          S = d.s; if (S.drawn.includes(sel)) sel = null;
+          render();
+        }
+      },
     });
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    render();
   }
-  function lost() { if (connected) toast('Verbinding kwijt, opnieuw verbinden…'); connected = false; render(); setTimeout(retry, 1500); }
-  function retry() { if (!connected && code) connect(); }
+  function alive() {
+    lastPong = Date.now();
+    if (!connected) { connected = true; connecting = false; keepAwake(); vibrate(40); toast('Verbonden met de tv!'); render(); }
+  }
   setInterval(() => {
-    if (connected && conn) {
-      try { conn.send({ t: 'ping' }); } catch (e) {}
-      if (Date.now() - lastPong > 12000) lost();
-    }
-  }, 4000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !connected && code) connect(); });
+    if (!link || !code) return;
+    link.send({ t: 'ping' });
+    if (connected && Date.now() - lastPong > 12000) { connected = false; connecting = true; connectStart = Date.now(); toast('Verbinding met de tv kwijt, opnieuw zoeken…'); render(); }
+    else if (!connected) render(); // statusregel bijwerken
+  }, 3000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && link) link.send({ t: 'ping' }); });
 
   function send(cmd) {
-    if (!connected || !conn) { toast('Niet verbonden met de tv'); return false; }
-    try { conn.send(cmd); vibrate(25); return true; } catch (e) { lost(); return false; }
+    if (!connected || !link) { toast('Niet verbonden met de tv'); return false; }
+    link.send(cmd); vibrate(25); return true;
   }
   function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
@@ -72,10 +59,10 @@
   function render() {
     stopPat();
     $('dot').classList.toggle('ok', connected);
-    $('sub').textContent = connected ? `Verbonden met tv · code ${code}` : connecting ? 'Verbinden…' : 'Niet verbonden';
+    $('sub').textContent = connected ? `Verbonden met tv · code ${code}` : connecting ? 'Tv zoeken…' : 'Niet verbonden';
     bottom.classList.add('hidden'); bottom.innerHTML = '';
 
-    if (!code || (!connected && !S)) return renderConnect();
+    if (!code || !connected || !S) return renderConnect();
     if (!S) { app.innerHTML = '<div class="panel"><h2>Verbinden…</h2><p>Even geduld.</p></div>'; return; }
 
     if (view === 'pickName') return renderPickName();
@@ -90,14 +77,23 @@
   }
   function afterRender() { const p = document.querySelector('#pat .pattern'); if (p) stopPat = animatePattern(p, S.rule.id); }
 
+  function statusText() {
+    if (!connecting) return '';
+    const secs = (Date.now() - connectStart) / 1000;
+    if (!serversUp) return secs > 10 ? '&#9888;&#65039; Geen internet? Controleer de wifi of mobiele data.' : 'Verbinden met internet…';
+    if (connected && !S) return 'Spelstand ophalen…';
+    return secs > 8 ? `&#9888;&#65039; Tv met code <b>${esc(code)}</b> niet gevonden. Staat het tv-scherm open en klopt de code?` : 'Tv zoeken…';
+  }
   function renderConnect() {
+    const typing = document.activeElement && document.activeElement.id === 'codeIn';
+    if (typing && document.querySelector('.status-line')) { document.querySelector('.status-line').innerHTML = statusText(); return; }
     app.innerHTML = `
       <div class="panel" style="text-align:center">
         <h2 class="gold-text" style="font-size:2rem">Oudejaarsbingo</h2>
         <p>Typ de code die op de tv staat</p>
         <input type="text" class="codeinput" id="codeIn" maxlength="4" value="${esc(code)}" autocomplete="off" autocapitalize="characters">
         <button class="btn btn-gold bigbtn" id="goBtn">Verbinden</button>
-        <div class="status-line">${connecting ? 'Verbinden met de tv…' : ''}</div>
+        <div class="status-line">${statusText()}</div>
       </div>
       <div class="panel"><p>Tip: scan de QR-code op de tv met je camera, dan gaat het vanzelf.</p></div>`;
     $('goBtn').onclick = () => { code = $('codeIn').value.trim().toUpperCase(); if (code.length === 4) connect(); else toast('De code heeft 4 tekens'); };
@@ -231,7 +227,7 @@
     $('mWelkom').onclick = () => { send({ t: 'welkom' }); closeSheet(); };
     $('mNY').onclick = () => { send({ t: 'newyear' }); closeSheet(); };
     $('mNew').onclick = () => { if (confirm('Alle ballen terug en opnieuw beginnen met een horizontale lijn?')) send({ t: 'newgame' }); closeSheet(); };
-    $('mCode').onclick = () => { closeSheet(); code = ''; connected = false; S = null; if (conn) try { conn.close(); } catch (e) {} localStorage.removeItem(CODE_KEY); render(); };
+    $('mCode').onclick = () => { closeSheet(); code = ''; connected = false; connecting = false; S = null; if (link) link.close(); link = null; localStorage.removeItem(CODE_KEY); render(); };
     $('mReset').onclick = () => { if (confirm('Echt alles wissen? Ook de getrokken ballen en de namen.')) send({ t: 'reset' }); closeSheet(); };
     $('closeS').onclick = closeSheet;
   };

@@ -1,7 +1,7 @@
 html, body { overflow: hidden; background: #000; }
-#viewport { position: fixed; inset: 0; display: grid; place-items: center; background: #04061a; }
+#viewport { position: fixed; inset: 0; overflow: hidden; background: #04061a; }
 #stage {
-  width: 1920px; height: 1080px; position: relative; overflow: hidden; transform-origin: center center; flex: none;
+  width: 1920px; height: 1080px; position: absolute; left: 50%; top: 50%; overflow: hidden; transform-origin: center center;
   background: radial-gradient(1100px 700px at 15% 0%, #43166b, transparent 60%),
               radial-gradient(900px 700px at 100% 100%, #0d4166, transparent 60%),
               linear-gradient(160deg, #070b24, #1a0f3d);

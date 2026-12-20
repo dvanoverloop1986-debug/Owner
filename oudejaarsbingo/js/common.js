@@ -88,3 +88,62 @@ async function keepAwake() {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
+
+/* ---------- Verbinding tv <-> telefoon ----------
+   Via twee openbare MQTT-servers tegelijk (over gewone https/websocket),
+   zodat het op elk netwerk werkt, ook als één server hapert.
+   Berichten krijgen een id, zodat dubbele (via beide servers) maar één keer tellen. */
+const LINK_BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+function createLink({ code, role, onMessage, onStatus }) {
+  const params = new URLSearchParams(location.search);
+  const base = 'oudejaarsbingo26/' + code;
+  const inTopic = base + (role === 'tv' ? '/to-tv' : '/to-master');
+  const outTopic = base + (role === 'tv' ? '/to-master' : '/to-tv');
+  const stateTopic = base + '/state';
+  const seen = new Set();
+  const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const deliver = raw => {
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!m || !m.id || seen.has(m.id)) return;
+    seen.add(m.id); if (seen.size > 500) seen.delete(seen.values().next().value);
+    onMessage(m.d);
+  };
+
+  // Testmodus zonder internet: tv en telefoon als twee tabbladen in dezelfde browser
+  if (params.has('local')) {
+    const bc = new BroadcastChannel('oudejaarsbingo-local-' + code);
+    bc.onmessage = e => { if (e.data && e.data.to === role) deliver(e.data.raw); };
+    setTimeout(() => onStatus && onStatus(1, 1), 50);
+    return {
+      send(d) { bc.postMessage({ to: role === 'tv' ? 'master' : 'tv', raw: JSON.stringify({ id: rid(), d }) }); },
+      sendState(d) { this.send(d); },
+      close() { bc.close(); },
+    };
+  }
+
+  const urls = params.get('broker') ? params.get('broker').split(',') : LINK_BROKERS;
+  const clients = urls.map(url => {
+    const c = mqtt.connect(url, {
+      clientId: 'ojb_' + role + '_' + rid(), clean: true, keepalive: 20,
+      reconnectPeriod: 2000, connectTimeout: 8000, protocolVersion: 4,
+    });
+    c.on('connect', () => {
+      c.subscribe(role === 'tv' ? [inTopic] : [inTopic, stateTopic], { qos: 0 });
+      report();
+    });
+    ['close', 'offline', 'error', 'reconnect'].forEach(ev => c.on(ev, report));
+    c.on('message', (topic, payload) => deliver(payload.toString()));
+    return c;
+  });
+  function report() { onStatus && onStatus(clients.filter(c => c.connected).length, clients.length); }
+  function publish(topic, d, retain) {
+    const raw = JSON.stringify({ id: rid(), d });
+    clients.forEach(c => { if (c.connected) c.publish(topic, raw, { qos: 0, retain: !!retain }); });
+  }
+  return {
+    send(d) { publish(outTopic, d, false); },
+    sendState(d) { publish(stateTopic, d, true); }, // laatste stand blijft klaarstaan voor een telefoon die (opnieuw) verbindt
+    close() { clients.forEach(c => c.end(true)); },
+    get up() { return clients.filter(c => c.connected).length; },
+  };
+}
