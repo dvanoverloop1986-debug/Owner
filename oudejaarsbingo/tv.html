@@ -9,6 +9,23 @@
 </head>
 <body>
 <div id="viewport">
+<div id="ctrl">
+  <button id="ctrlBtn" title="Menu">&#9776; Menu</button>
+  <div id="ctrlMenu" class="hidden">
+    <button data-a="full"><span>&#x26F6;</span> <b id="ctrlFullTxt">Volledig scherm uit</b></button>
+    <button data-a="music"><span>&#9835;</span> <b id="ctrlMusicTxt">Muziek uit</b></button>
+    <button data-a="help"><span>&#9000;</span> <b>Toetsenbordhulp</b></button>
+    <button data-a="stop" class="danger"><span>&#10005;</span> <b>Afsluiten</b></button>
+  </div>
+</div>
+<div id="ovStop" class="hidden">
+  <div class="stopCard">
+    <h2 class="gold-text">Bingo gepauzeerd</h2>
+    <p>Het spel is bewaard. Je kunt dit tabblad nu gewoon sluiten<br>(het kruisje bovenaan, of <b>Ctrl+W</b> / <b>Cmd+W</b>).</p>
+    <p class="sub">Open je de tv-pagina later weer, dan gaat het spel verder waar je was.</p>
+    <button id="stopResume">Terug naar de bingo</button>
+  </div>
+</div>
 <div id="stage">
   <canvas id="sparkles" width="1920" height="1080"></canvas>
 
@@ -117,7 +134,7 @@
     <b>Noodbediening met het toetsenbord</b><br>
     Typ een nummer + Enter: bal tonen &middot; Z: laatste bal terug<br>
     B: bingo gemeld &middot; J: bingo klopt &middot; N: valse bingo &middot; Esc: annuleren<br>
-    M: muziek aan/uit &middot; Spatie: volgende ronde / klaar met zingen &middot; S: spel starten &middot; F: volledig scherm &middot; H: deze hulp
+    M: muziek aan/uit &middot; Spatie: volgende ronde / klaar met zingen &middot; S: spel starten &middot; F: volledig scherm &middot; H: deze hulp<br>Afsluiten: beweeg de muis en kies Menu rechtsboven
   </div>
 
   <canvas id="fx" width="1920" height="1080"></canvas>

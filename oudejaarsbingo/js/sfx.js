@@ -266,6 +266,7 @@ const SFX = (() => {
   return {
     init, preload, say, clipDuration, loadMusic, startMusic, setMusic, pauseMusic, get musicOn() { return musicOn; }, drumroll, whoosh, ding, pop, sparkle, fanfare, sting, sadTrombone, buzzer,
     heartbeatStart, heartbeatStop, applause, firework, playSong, stopSong, countIn,
+    suspend: () => ctx && ctx.suspend(), resume: () => ctx && ctx.resume(),
     now: () => (ctx ? ctx.currentTime : 0),
     get ready() { return !!ctx; },
   };

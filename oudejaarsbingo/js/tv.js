@@ -447,6 +447,46 @@
     clearTimeout(toastT); toastT = setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.classList.add('hidden'), 400); }, 2500);
   }
 
+
+  /* ---------- menu rechtsboven: verschijnt bij muisbeweging, verdwijnt vanzelf ---------- */
+  let idleT = null;
+  function wake() {
+    $('ctrl').classList.remove('idle'); $('viewport').classList.remove('nocursor');
+    clearTimeout(idleT);
+    idleT = setTimeout(() => {
+      if (!$('ctrlMenu').classList.contains('hidden')) return;
+      $('ctrl').classList.add('idle'); if (document.fullscreenElement) $('viewport').classList.add('nocursor');
+    }, 3500);
+  }
+  ['mousemove', 'mousedown', 'touchstart'].forEach(ev => addEventListener(ev, wake, { passive: true }));
+  function ctrlLabels() {
+    $('ctrlFullTxt').textContent = document.fullscreenElement ? 'Volledig scherm uit' : 'Volledig scherm aan';
+    $('ctrlMusicTxt').textContent = SFX.musicOn ? 'Muziek uit' : 'Muziek aan';
+  }
+  $('ctrlBtn').addEventListener('click', e => { e.stopPropagation(); ctrlLabels(); $('ctrlMenu').classList.toggle('hidden'); wake(); });
+  addEventListener('click', e => { if (!$('ctrl').contains(e.target)) $('ctrlMenu').classList.add('hidden'); });
+  $('ctrlMenu').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const a = b.dataset.a;
+    $('ctrlMenu').classList.add('hidden');
+    if (a === 'full') toggleFull();
+    if (a === 'music') handle({ t: 'music', on: !SFX.musicOn });
+    if (a === 'help') $('help').classList.toggle('hidden');
+    if (a === 'stop') stopApp();
+  });
+  function stopApp() {
+    SFX.stopSong(); SFX.heartbeatStop(); SFX.suspend();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    $('ovStop').classList.remove('hidden'); $('ctrl').classList.add('hidden');
+    try { window.close(); } catch (e) {}
+  }
+  $('stopResume').addEventListener('click', () => {
+    $('ovStop').classList.add('hidden'); $('ctrl').classList.remove('hidden');
+    SFX.resume(); toggleFull(); wake();
+  });
+  document.addEventListener('fullscreenchange', ctrlLabels);
+  wake();
+
   /* ---------- opstarten ---------- */
   buildBoard(); buildMachine(); FX.sparkles(); renderAll(); renderPair();
   startLink();
@@ -466,6 +506,6 @@
     audioOn = true;
     $('ovStart').classList.add('hidden');
     renderAll();
-    toast('Druk op H voor de noodbediening met het toetsenbord');
+    toast('Menu en afsluiten: beweeg de muis, knop rechtsboven');
   });
 })();
