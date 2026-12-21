@@ -219,8 +219,8 @@
   function showCheck() {
     $('checkWho').textContent = S.checkName ? `${S.checkName} roept bingo!` : 'Iemand roept bingo!';
     $('ovCheck').classList.remove('hidden'); SFX.pauseMusic(true);
-    SFX.buzzer();
-    setTimeout(() => SFX.say('geroepen'), 500);
+    SFX.bingoAlert();
+    setTimeout(() => SFX.say('geroepen'), 900);
     setTimeout(() => { if (S.phase === 'check') SFX.heartbeatStart(); }, 4500);
   }
 

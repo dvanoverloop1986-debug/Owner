@@ -8,7 +8,7 @@ const SFX = (() => {
   CLIPS.push('intro1', 'intro2', 'intro3', 'intro4', 'intro5', 'welkom', 'r_h', 'r_v', 'r_2', 'r_v_k',
     'geroepen', 'ok1', 'ok2', 'vals1', 'vals2', 'nieuwspel', 'doorspelen', 'applaus', 'nieuwjaar');
   // echte opgenomen fanfares (sfx/), met de oude synth-versie als reserve
-  const JINGLES = ['fanfare1', 'fanfare2', 'sting', 'trombone1', 'trombone2'];
+  const JINGLES = ['fanfare1', 'fanfare2', 'sting', 'trombone1', 'trombone2', 'buzzer', 'alert'];
   CLIPS.push(...JINGLES);
 
   function init() {
@@ -184,7 +184,11 @@ const SFX = (() => {
       }
     });
   }
-  function buzzer() {
+  // valse bingo: echte quizzoemer
+  function buzzer() { if (!jingle('buzzer')) synthBuzzer(); }
+  // bingo geroepen: knop + belletje
+  function bingoAlert() { if (!jingle('alert')) synthBuzzer(); }
+  function synthBuzzer() {
     const t = ctx.currentTime;
     tone(110, t, 0.7, { type: 'square', vol: 0.22 });
     tone(116, t, 0.7, { type: 'square', vol: 0.18 });
@@ -266,7 +270,7 @@ const SFX = (() => {
   }
 
   return {
-    init, preload, say, clipDuration, loadMusic, startMusic, setMusic, pauseMusic, get musicOn() { return musicOn; }, drumroll, whoosh, ding, pop, sparkle, fanfare, sting, sadTrombone, buzzer,
+    init, preload, say, clipDuration, loadMusic, startMusic, setMusic, pauseMusic, get musicOn() { return musicOn; }, drumroll, whoosh, ding, pop, sparkle, fanfare, sting, sadTrombone, buzzer, bingoAlert,
     heartbeatStart, heartbeatStop, applause, firework, playSong, stopSong, countIn,
     suspend: () => ctx && ctx.suspend(), resume: () => ctx && ctx.resume(),
     now: () => (ctx ? ctx.currentTime : 0),
