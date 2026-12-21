@@ -150,9 +150,9 @@
   async function showBall(n) {
     const mach = $('machine'), big = $('bigBall'), call = $('callText');
     mach.classList.add('rolling'); $('machineLabel').textContent = '';
-    if (Math.random() < 0.35) SFX.say('intro' + (1 + Math.floor(Math.random() * 5)));
+    const intro = Math.random() < 0.35 ? SFX.say('intro' + (1 + Math.floor(Math.random() * 5))) : null;
     SFX.drumroll(1.15);
-    await sleep(1150);
+    await Promise.all([sleep(1150), intro]);
     mach.style.opacity = 0; mach.classList.remove('rolling');
     big.innerHTML = ballHTML(n, 'ball-enter');
     big.classList.remove('hidden');
@@ -218,7 +218,7 @@
 
   function showCheck() {
     $('checkWho').textContent = S.checkName ? `${S.checkName} roept bingo!` : 'Iemand roept bingo!';
-    $('ovCheck').classList.remove('hidden');
+    $('ovCheck').classList.remove('hidden'); SFX.pauseMusic(true);
     SFX.buzzer();
     setTimeout(() => SFX.say('geroepen'), 500);
     setTimeout(() => { if (S.phase === 'check') SFX.heartbeatStart(); }, 4500);
@@ -233,6 +233,7 @@
     $('winLetters').innerHTML = [0, 1, 2, 3, 4].map(letterBall).join('');
     $('winWho').textContent = S.checkName ? `BINGO voor ${S.checkName}!` : 'Het is een echte BINGO!';
     $('ovWin').classList.remove('hidden');
+    SFX.pauseMusic(true);
     SFX.fanfare(); FX.confetti(300); FX.show(10);
     setTimeout(() => FX.confetti(200), 2500);
     await sleep(1500);
@@ -245,6 +246,7 @@
     SFX.heartbeatStop(); hideOverlays('ovCheck');
     $('falseWho').textContent = S.checkName ? `Sorry ${S.checkName}...` : 'Sorry...';
     $('ovFalse').classList.remove('hidden');
+    SFX.pauseMusic(true);
     SFX.buzzer(); setTimeout(() => SFX.sadTrombone(), 700);
     await sleep(3400);
     if (S.phase !== 'false') return;
@@ -279,6 +281,7 @@
     const showLines = cur => { box.innerHTML = lineHTML(cur, 'cur') + lineHTML(cur + 1, 'next'); };
     showLines(0);
     $('ovKaraoke').classList.remove('hidden');
+    SFX.pauseMusic(true);
     // aftellen
     const kc = $('kCount'); kc.classList.remove('hidden');
     box.style.visibility = 'hidden';
@@ -326,7 +329,7 @@
   }
   async function endKaraoke() {
     if (karaokeAbort) karaokeAbort();
-    SFX.stopSong();
+    SFX.stopSong(); SFX.pauseMusic(false);
     hideOverlays('ovKaraoke', 'ovFalse');
     S.phase = 'playing'; S.checkName = ''; commit();
     SFX.applause(4); FX.confetti(150);
@@ -363,7 +366,7 @@
         break;
       case 'cancel':
         if (S.phase !== 'check') break;
-        S.phase = 'playing'; S.checkName = ''; SFX.heartbeatStop(); hideOverlays('ovCheck'); commit();
+        S.phase = 'playing'; S.checkName = ''; SFX.heartbeatStop(); hideOverlays('ovCheck'); SFX.pauseMusic(false); commit();
         break;
       case 'verdict':
         if (S.phase !== 'check') break;
@@ -375,7 +378,7 @@
         break;
       case 'next': {
         if (S.phase !== 'win') break;
-        FX.stop(); hideOverlays('ovWin');
+        FX.stop(); hideOverlays('ovWin'); SFX.pauseMusic(false);
         let preface = null;
         const mode = cmd.mode === 'same' ? 'same' : cmd.mode === 'new' ? 'new' : (rule().id === 'k' ? 'new' : 'next');
         if (mode === 'next') { S.ruleIdx = (S.ruleIdx + 1) % BINGO.RULES.length; preface = 'doorspelen'; }
@@ -387,7 +390,7 @@
       }
       case 'newgame': // handmatig: alle ballen terug
         if (!['playing', 'win'].includes(S.phase)) break;
-        FX.stop(); hideOverlays('ovWin');
+        FX.stop(); hideOverlays('ovWin'); SFX.pauseMusic(false);
         S.drawn = []; shown.clear(); queue.length = 0; S.ruleIdx = 0; S.game++; S.round++; S.phase = 'playing'; commit();
         await showRound('nieuwspel');
         break;
@@ -398,6 +401,7 @@
         S.players = (cmd.list || []).map(x => String(x).slice(0, 30)).slice(0, 30); commit();
         break;
       case 'welkom': SFX.say('welkom'); break;
+      case 'music': SFX.setMusic(!!cmd.on); S.music = !!cmd.on; commit(); break;
       case 'newyear':
         $('ovNewYear').classList.remove('hidden'); SFX.fanfare(); FX.show(14); FX.confetti(300);
         setTimeout(() => SFX.say('nieuwjaar'), 1200);
@@ -423,6 +427,7 @@
     if (k === 'Enter' && keyBuf) { handle({ t: 'draw', n: +keyBuf }); keyBuf = ''; $('keyInput').classList.add('hidden'); return; }
     const l = k.toLowerCase();
     if (l === 'h') $('help').classList.toggle('hidden');
+    if (l === 'm') handle({ t: 'music', on: !SFX.musicOn });
     if (l === 'f') toggleFull();
     if (l === 'z') handle({ t: 'undo' });
     if (l === 'b') handle({ t: 'bingo', name: '' });
@@ -454,7 +459,9 @@
     SFX.init();
     toggleFull();
     keepAwake();
-    await SFX.preload(p => { $('loadbar').querySelector('i').style.width = Math.round(p * 100) + '%'; });
+    await Promise.all([SFX.preload(p => { $('loadbar').querySelector('i').style.width = Math.round(p * 100) + '%'; }), SFX.loadMusic()]);
+    if (S.music === false) SFX.setMusic(false);
+    SFX.startMusic();
     SFX.ding();
     audioOn = true;
     $('ovStart').classList.add('hidden');

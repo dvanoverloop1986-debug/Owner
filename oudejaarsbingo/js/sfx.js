@@ -29,17 +29,46 @@ const SFX = (() => {
     }));
   }
 
-  let currentVoice = null;
+  let currentVoice = null, talking = 0;
   function say(name) {
     return new Promise(res => {
       const b = buffers[name];
       if (!ctx || !b) return res();
       if (currentVoice) { try { currentVoice.stop(); } catch (e) {} }
       const s = ctx.createBufferSource();
-      s.buffer = b; s.connect(voiceGain); s.onended = () => res();
+      s.buffer = b; s.connect(voiceGain);
+      talking++; duck();
+      s.onended = () => { talking = Math.max(0, talking - 1); duck(); res(); };
       s.start(); currentVoice = s;
     });
   }
+
+  /* ---------- achtergrondmuziek: zachte lus die wegzakt als de presentator praat ---------- */
+  let musicBuf = null, musicGain = null, musicOn = true, musicPaused = false, musicTimer = null, musicSrcs = [];
+  const MUSIC_VOL = 0.22, MUSIC_DUCK = 0.07, XFADE = 2.5;
+  async function loadMusic() {
+    try { const r = await fetch('music/bed.mp3'); musicBuf = await ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('muziek', e); }
+    musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(master);
+  }
+  function musicTarget() { return (!musicOn || musicPaused) ? 0 : talking ? MUSIC_DUCK : MUSIC_VOL; }
+  function duck() { if (musicGain) musicGain.gain.setTargetAtTime(musicTarget(), ctx.currentTime, talking ? 0.08 : 0.6); }
+  function startMusic() {
+    if (!musicBuf || musicTimer) return;
+    const play = (at) => {
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = musicBuf; src.connect(g); g.connect(musicGain);
+      const d = musicBuf.duration;
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + XFADE);
+      g.gain.setValueAtTime(1, at + d - XFADE); g.gain.linearRampToValueAtTime(0, at + d);
+      src.start(at); src.stop(at + d + 0.1);
+      musicSrcs.push(src); src.onended = () => { musicSrcs = musicSrcs.filter(x => x !== src); };
+      musicTimer = setTimeout(() => { musicTimer = null; play(at + d - XFADE); }, (at + d - XFADE - ctx.currentTime - 1) * 1000);
+    };
+    play(ctx.currentTime + 0.1);
+    duck();
+  }
+  function setMusic(on) { musicOn = on; duck(); }
+  function pauseMusic(p) { musicPaused = p; if (musicGain) musicGain.gain.setTargetAtTime(musicTarget(), ctx.currentTime, p ? 0.3 : 1.2); }
   function clipDuration(name) { return buffers[name] ? buffers[name].duration : 0; }
 
   /* ---------- bouwstenen ---------- */
@@ -215,7 +244,7 @@ const SFX = (() => {
   }
 
   return {
-    init, preload, say, clipDuration, drumroll, whoosh, ding, pop, sparkle, fanfare, sadTrombone, buzzer,
+    init, preload, say, clipDuration, loadMusic, startMusic, setMusic, pauseMusic, get musicOn() { return musicOn; }, drumroll, whoosh, ding, pop, sparkle, fanfare, sadTrombone, buzzer,
     heartbeatStart, heartbeatStop, applause, firework, playSong, stopSong, countIn,
     now: () => (ctx ? ctx.currentTime : 0),
     get ready() { return !!ctx; },

@@ -58,6 +58,7 @@
 
   function render() {
     stopPat();
+    document.body.classList.remove('fit');
     $('dot').classList.toggle('ok', connected);
     $('sub').textContent = connected ? `Verbonden met tv · code ${code}` : connecting ? 'Tv zoeken…' : 'Niet verbonden';
     bottom.classList.add('hidden'); bottom.innerHTML = '';
@@ -123,7 +124,8 @@
       g += `<button class="num ${drawn.has(n) ? 'drawn' : ''} ${n === last ? 'last' : ''} ${n === sel ? 'sel' : ''}" data-n="${n}" ${colsHead(c)}>${n}</button>`;
     }
     g += '</div>';
-    app.innerHTML = ruleBar() + `<p class="mutedsmall" style="margin:-4px 0 10px">Tik het nummer van de bal die uit de molen kwam.</p>` + g;
+    document.body.classList.add('fit');
+    app.innerHTML = `<div class="strip"><b>${S.rule.name}</b><span>${S.drawn.length} ballen · tik het nummer uit de molen</span></div>` + g;
     app.querySelectorAll('.num').forEach(b => b.onclick = () => {
       const n = +b.dataset.n;
       if (drawn.has(n)) { toast(`${BINGO.label(n)} is al getrokken`); return; }
@@ -217,6 +219,7 @@
   $('menuBtn').onclick = () => {
     openSheet(`<h3>Menu</h3>
       <button class="btn" id="mNames">&#9999;&#65039; Namen van de spelers</button>
+      <button class="btn" id="mMusic">${S && S.music === false ? '&#127925; Muziek aanzetten' : '&#128263; Muziek uitzetten'}</button>
       <button class="btn" id="mWelkom">&#128226; Welkomstwoord afspelen</button>
       <button class="btn btn-gold" id="mNY">&#127878; Gelukkig nieuwjaar! (vuurwerk)</button>
       <button class="btn" id="mNew">&#128260; Nieuw spel: alle ballen terug</button>
@@ -224,6 +227,7 @@
       <button class="btn btn-red" id="mReset">&#9888;&#65039; Alles wissen en opnieuw</button>
       <button class="btn" id="closeS">Sluiten</button>`);
     $('mNames').onclick = openNames;
+    $('mMusic').onclick = () => { send({ t: 'music', on: S && S.music === false }); closeSheet(); };
     $('mWelkom').onclick = () => { send({ t: 'welkom' }); closeSheet(); };
     $('mNY').onclick = () => { send({ t: 'newyear' }); closeSheet(); };
     $('mNew').onclick = () => { if (confirm('Alle ballen terug en opnieuw beginnen met een horizontale lijn?')) send({ t: 'newgame' }); closeSheet(); };
