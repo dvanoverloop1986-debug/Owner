@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b24">
+<title>Oudejaarsbingo</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+  body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .box { max-width: 760px; width: 100%; text-align: center; }
+  h1 { font-size: clamp(2.6rem, 9vw, 5rem); font-weight: 800; line-height: 1; }
+  .sub { color: var(--muted); font-size: 1.2rem; margin: 10px 0 30px; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .choices { grid-template-columns: 1fr; } }
+  .choice { display: block; text-decoration: none; color: var(--text); padding: 26px 20px; border-radius: 24px; background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); border: 1px solid var(--line); transition: transform .15s; }
+  .choice:hover { transform: translateY(-3px); }
+  .choice .ic { font-size: 3.2rem; }
+  .choice b { display: block; font-size: 1.6rem; margin-top: 6px; }
+  .choice span { color: var(--muted); }
+  .balls { display: flex; justify-content: center; gap: 10px; margin-bottom: 18px; }
+  .balls .ball { --size: 64px; }
+  .how { margin-top: 28px; text-align: left; color: var(--muted); line-height: 1.5; background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 16px 20px; }
+  .how b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="balls" id="balls"></div>
+  <h1 class="gold-text">Oudejaarsbingo</h1>
+  <p class="sub">Telefoon als bediening, tv als groot scherm</p>
+  <div class="choices">
+    <a class="choice" href="tv.html"><div class="ic">&#128250;</div><b>Tv-scherm</b><span>Open dit op de laptop die aan de tv hangt</span></a>
+    <a class="choice" href="master.html"><div class="ic">&#128241;</div><b>Bingomaster</b><span>Open dit op de telefoon van de bingomaster</span></a>
+  </div>
+  <div class="how">
+    <b>Zo werkt het</b><br>
+    1. Laptop met HDMI aan de tv, open <b>Tv-scherm</b> en klik op Start.<br>
+    2. Scan met de telefoon de QR-code op de tv.<br>
+    3. Draai aan de molen, tik het nummer aan en druk op <b>Toon</b>.
+  </div>
+</div>
+<script src="js/common.js"></script>
+<script>document.getElementById('balls').innerHTML = [5, 22, 41, 53, 70].map(n => ballHTML(n)).join('');</script>
+</body>
+</html>
