@@ -248,7 +248,7 @@
     $('ovFalse').classList.remove('hidden');
     SFX.pauseMusic(true);
     SFX.buzzer(); setTimeout(() => SFX.sadTrombone(), 700);
-    await sleep(3400);
+    await sleep(3900);
     if (S.phase !== 'false') return;
     await SFX.say(Math.random() < .5 ? 'vals1' : 'vals2');
     await sleep(600);

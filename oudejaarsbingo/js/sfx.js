@@ -8,7 +8,7 @@ const SFX = (() => {
   CLIPS.push('intro1', 'intro2', 'intro3', 'intro4', 'intro5', 'welkom', 'r_h', 'r_v', 'r_2', 'r_v_k',
     'geroepen', 'ok1', 'ok2', 'vals1', 'vals2', 'nieuwspel', 'doorspelen', 'applaus', 'nieuwjaar');
   // echte opgenomen fanfares (sfx/), met de oude synth-versie als reserve
-  const JINGLES = ['fanfare1', 'fanfare2', 'sting'];
+  const JINGLES = ['fanfare1', 'fanfare2', 'sting', 'trombone1', 'trombone2'];
   CLIPS.push(...JINGLES);
 
   function init() {
@@ -169,7 +169,9 @@ const SFX = (() => {
     noiseHit(t + 1.12, 1.4, { freq: 6000, type: 'highpass', vol: 0.3 }); // bekken
     tone(65, t + 1.12, 0.5, { vol: 0.6, slideTo: 40 });
   }
-  function sadTrombone() {
+  // valse bingo: echte trombone-opname, afwisselend een van de twee
+  function sadTrombone() { if (!jingle(Math.random() < .5 ? 'trombone1' : 'trombone2')) synthTrombone(); }
+  function synthTrombone() {
     const t = ctx.currentTime;
     const notes = [[392, 0, 0.45], [370, 0.5, 0.45], [349.2, 1.0, 0.45], [329.6, 1.5, 1.4]];
     notes.forEach(([f, s, d], i) => {
