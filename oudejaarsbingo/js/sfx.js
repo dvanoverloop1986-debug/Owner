@@ -1,11 +1,15 @@
 /* Geluid: stemfragmenten + zelf gesynthetiseerde effecten (geen externe bestanden nodig) */
 const SFX = (() => {
-  let ctx = null, master = null, voiceGain = null, fxGain = null;
+  let ctx = null, master = null, voiceGain = null, fxGain = null, jingleGain = null;
+  const JINGLE_VOL = 0.8, JINGLE_DUCK = 0.3;
   const buffers = {};
   const CLIPS = [];
   for (let n = 1; n <= 75; n++) CLIPS.push('n' + n);
   CLIPS.push('intro1', 'intro2', 'intro3', 'intro4', 'intro5', 'welkom', 'r_h', 'r_v', 'r_2', 'r_v_k',
     'geroepen', 'ok1', 'ok2', 'vals1', 'vals2', 'nieuwspel', 'doorspelen', 'applaus', 'nieuwjaar');
+  // echte opgenomen fanfares (sfx/), met de oude synth-versie als reserve
+  const JINGLES = ['fanfare1', 'fanfare2', 'sting'];
+  CLIPS.push(...JINGLES);
 
   function init() {
     if (ctx) { ctx.resume(); return; }
@@ -15,13 +19,14 @@ const SFX = (() => {
     master.connect(ctx.destination);
     voiceGain = ctx.createGain(); voiceGain.gain.value = 1.0; voiceGain.connect(master);
     fxGain = ctx.createGain(); fxGain.gain.value = 0.55; fxGain.connect(master);
+    jingleGain = ctx.createGain(); jingleGain.gain.value = JINGLE_VOL; jingleGain.connect(master);
   }
 
   async function preload(onProgress) {
     let done = 0;
     await Promise.all(CLIPS.map(async name => {
       try {
-        const r = await fetch('audio/' + name + '.mp3');
+        const r = await fetch((JINGLES.includes(name) ? 'sfx/' : 'audio/') + name + '.mp3');
         const ab = await r.arrayBuffer();
         buffers[name] = await ctx.decodeAudioData(ab);
       } catch (e) { console.warn('clip', name, e); }
@@ -51,7 +56,9 @@ const SFX = (() => {
     musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(master);
   }
   function musicTarget() { return (!musicOn || musicPaused) ? 0 : talking ? MUSIC_DUCK : MUSIC_VOL; }
-  function duck() { if (musicGain) musicGain.gain.setTargetAtTime(musicTarget(), ctx.currentTime, talking ? 0.08 : 0.6); }
+  function duck() {
+    if (jingleGain) jingleGain.gain.setTargetAtTime(talking ? JINGLE_DUCK : JINGLE_VOL, ctx.currentTime, talking ? 0.1 : 0.4);
+    if (musicGain) musicGain.gain.setTargetAtTime(musicTarget(), ctx.currentTime, talking ? 0.08 : 0.6); }
   function startMusic() {
     if (!musicBuf || musicTimer) return;
     const play = (at) => {
@@ -136,7 +143,20 @@ const SFX = (() => {
     const t = ctx.currentTime;
     for (let i = 0; i < 8; i++) tone(2000 + Math.random() * 3000, t + i * 0.05, 0.25, { vol: 0.06, release: 0.2 });
   }
-  function fanfare() {
+  function jingle(name) {
+    const b = buffers[name];
+    if (!ctx || !b) return false;
+    const s = ctx.createBufferSource(); s.buffer = b; s.connect(jingleGain); s.start();
+    return true;
+  }
+  // grote winnaarsfanfare: afwisselend een van de twee opnames
+  function fanfare(which) {
+    const name = which || (Math.random() < .5 ? 'fanfare1' : 'fanfare2');
+    if (!jingle(name)) synthFanfare();
+  }
+  // korte tune bij de start van een ronde
+  function sting() { if (!jingle('sting')) synthFanfare(); }
+  function synthFanfare() {
     const t = ctx.currentTime;
     const brass = (f, s, d, v = 0.13) => {
       tone(f, t + s, d, { type: 'sawtooth', vol: v, attack: 0.03, release: 0.15 });
@@ -244,7 +264,7 @@ const SFX = (() => {
   }
 
   return {
-    init, preload, say, clipDuration, loadMusic, startMusic, setMusic, pauseMusic, get musicOn() { return musicOn; }, drumroll, whoosh, ding, pop, sparkle, fanfare, sadTrombone, buzzer,
+    init, preload, say, clipDuration, loadMusic, startMusic, setMusic, pauseMusic, get musicOn() { return musicOn; }, drumroll, whoosh, ding, pop, sparkle, fanfare, sting, sadTrombone, buzzer,
     heartbeatStart, heartbeatStop, applause, firework, playSong, stopSong, countIn,
     now: () => (ctx ? ctx.currentTime : 0),
     get ready() { return !!ctx; },

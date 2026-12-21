@@ -208,7 +208,7 @@
     stopRoundPattern(); stopRoundPattern = animatePattern($('roundPattern').firstChild, r.id);
     const ov = $('ovRound'); ov.classList.remove('hidden');
     ov.querySelector('h2').classList.remove('zoom-in'); void ov.offsetWidth; ov.querySelector('h2').classList.add('zoom-in');
-    SFX.fanfare(); FX.confetti(120);
+    SFX.sting(); FX.confetti(120);
     if (prefaceClip) { await sleep(400); await SFX.say(prefaceClip); }
     await sleep(prefaceClip ? 200 : 1300);
     await SFX.say(r.clip);
@@ -236,7 +236,7 @@
     SFX.pauseMusic(true);
     SFX.fanfare(); FX.confetti(300); FX.show(10);
     setTimeout(() => FX.confetti(200), 2500);
-    await sleep(1500);
+    await sleep(2600);
     await SFX.say(Math.random() < .5 ? 'ok1' : 'ok2');
     setTimeout(() => SFX.applause(4), 200);
   }
@@ -403,7 +403,7 @@
       case 'welkom': SFX.say('welkom'); break;
       case 'music': SFX.setMusic(!!cmd.on); S.music = !!cmd.on; commit(); break;
       case 'newyear':
-        $('ovNewYear').classList.remove('hidden'); SFX.fanfare(); FX.show(14); FX.confetti(300);
+        $('ovNewYear').classList.remove('hidden'); SFX.fanfare('fanfare2'); FX.show(14); FX.confetti(300);
         setTimeout(() => SFX.say('nieuwjaar'), 1200);
         setTimeout(() => $('ovNewYear').classList.add('hidden'), 15000);
         break;
